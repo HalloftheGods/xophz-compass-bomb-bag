@@ -41,7 +41,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 		// Phase 3 additions
 		$campaign_variants_table   = $wpdb->prefix . 'bomb_bag_campaign_variants';
 
-		$sql_campaigns = "CREATE TABLE IF NOT EXISTS $campaigns_table (
+		$sql_campaigns = "CREATE TABLE $campaigns_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			subject VARCHAR(500) NOT NULL,
@@ -65,7 +65,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY scheduled_at (scheduled_at)
 		) $charset_collate;";
 
-		$sql_subscribers = "CREATE TABLE IF NOT EXISTS $subscribers_table (
+		$sql_subscribers = "CREATE TABLE $subscribers_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			email VARCHAR(255) NOT NULL,
 			first_name VARCHAR(100) DEFAULT NULL,
@@ -85,7 +85,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY score (score)
 		) $charset_collate;";
 
-		$sql_lists = "CREATE TABLE IF NOT EXISTS $lists_table (
+		$sql_lists = "CREATE TABLE $lists_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -96,7 +96,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			PRIMARY KEY (id)
 		) $charset_collate;";
 
-		$sql_list_subscribers = "CREATE TABLE IF NOT EXISTS $list_subscribers_table (
+		$sql_list_subscribers = "CREATE TABLE $list_subscribers_table (
 			list_id BIGINT(20) UNSIGNED NOT NULL,
 			subscriber_id BIGINT(20) UNSIGNED NOT NULL,
 			added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -104,7 +104,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY subscriber_id (subscriber_id)
 		) $charset_collate;";
 
-		$sql_emails = "CREATE TABLE IF NOT EXISTS $emails_table (
+		$sql_emails = "CREATE TABLE $emails_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			campaign_id BIGINT(20) UNSIGNED DEFAULT NULL,
 			variant_id BIGINT(20) UNSIGNED DEFAULT NULL,
@@ -128,7 +128,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY status (status)
 		) $charset_collate;";
 
-		$sql_analytics = "CREATE TABLE IF NOT EXISTS $analytics_table (
+		$sql_analytics = "CREATE TABLE $analytics_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			email_id BIGINT(20) UNSIGNED NOT NULL,
 			event_type ENUM('open', 'click', 'unsubscribe', 'bounce', 'complaint') NOT NULL,
@@ -142,7 +142,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY created_at (created_at)
 		) $charset_collate;";
 
-		$sql_drip_sequences = "CREATE TABLE IF NOT EXISTS $drip_sequences_table (
+		$sql_drip_sequences = "CREATE TABLE $drip_sequences_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -160,7 +160,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY list_id (list_id)
 		) $charset_collate;";
 
-		$sql_drip_steps = "CREATE TABLE IF NOT EXISTS $drip_steps_table (
+		$sql_drip_steps = "CREATE TABLE $drip_steps_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			sequence_id BIGINT(20) UNSIGNED NOT NULL,
 			position INT UNSIGNED DEFAULT 0,
@@ -176,7 +176,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY position (position)
 		) $charset_collate;";
 
-		$sql_drip_enrollments = "CREATE TABLE IF NOT EXISTS $drip_enrollments_table (
+		$sql_drip_enrollments = "CREATE TABLE $drip_enrollments_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			sequence_id BIGINT(20) UNSIGNED NOT NULL,
 			subscriber_id BIGINT(20) UNSIGNED NOT NULL,
@@ -192,7 +192,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY next_send_at (next_send_at)
 		) $charset_collate;";
 
-		$sql_templates = "CREATE TABLE IF NOT EXISTS $templates_table (
+		$sql_templates = "CREATE TABLE $templates_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -207,7 +207,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY is_default (is_default)
 		) $charset_collate;";
 
-		$sql_journeys = "CREATE TABLE IF NOT EXISTS $journeys_table (
+		$sql_journeys = "CREATE TABLE $journeys_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -223,7 +223,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY status (status)
 		) $charset_collate;";
 
-		$sql_journey_enrollments = "CREATE TABLE IF NOT EXISTS $journey_enrollments_table (
+		$sql_journey_enrollments = "CREATE TABLE $journey_enrollments_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			journey_id BIGINT(20) UNSIGNED NOT NULL,
 			subscriber_id BIGINT(20) UNSIGNED NOT NULL,
@@ -240,7 +240,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY next_evaluation_at (next_evaluation_at)
 		) $charset_collate;";
 
-		$sql_segments = "CREATE TABLE IF NOT EXISTS $segments_table (
+		$sql_segments = "CREATE TABLE $segments_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -250,7 +250,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			PRIMARY KEY (id)
 		) $charset_collate;";
 
-		$sql_tags = "CREATE TABLE IF NOT EXISTS $tags_table (
+		$sql_tags = "CREATE TABLE $tags_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			name VARCHAR(255) NOT NULL,
 			description TEXT,
@@ -261,7 +261,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			UNIQUE KEY name (name)
 		) $charset_collate;";
 
-		$sql_subscriber_tags = "CREATE TABLE IF NOT EXISTS $subscriber_tags_table (
+		$sql_subscriber_tags = "CREATE TABLE $subscriber_tags_table (
 			tag_id BIGINT(20) UNSIGNED NOT NULL,
 			subscriber_id BIGINT(20) UNSIGNED NOT NULL,
 			assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -269,7 +269,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			KEY subscriber_id (subscriber_id)
 		) $charset_collate;";
 
-		$sql_campaign_variants = "CREATE TABLE IF NOT EXISTS $campaign_variants_table (
+		$sql_campaign_variants = "CREATE TABLE $campaign_variants_table (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			campaign_id BIGINT(20) UNSIGNED NOT NULL,
 			subject VARCHAR(500) NOT NULL,
