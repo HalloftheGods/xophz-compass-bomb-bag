@@ -507,6 +507,37 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 	}
 
 	/**
+	 * Render a test email the way a real campaign send renders it: template, merge tags and the
+	 * compliance footer (address + unsubscribe). Uses the recipient's subscriber name when they are
+	 * on file. The unsubscribe link carries a "test" tracking id that matches no subscriber.
+	 *
+	 * @param    string     $content     Campaign content.
+	 * @param    int|null   $template_id Campaign template id.
+	 * @param    string     $to          Test recipient.
+	 * @return   string
+	 */
+	public function render_test_content( $content, $template_id, $to ) {
+		global $wpdb;
+
+		$subscriber = $wpdb->get_row( $wpdb->prepare(
+			"SELECT first_name, last_name FROM {$wpdb->prefix}bomb_bag_subscribers WHERE email = %s",
+			$to
+		) );
+
+		$email = (object) array(
+			'first_name'  => $subscriber->first_name ?? '',
+			'last_name'   => $subscriber->last_name ?? '',
+			'email'       => $to,
+			'tracking_id' => 'test',
+		);
+
+		$content = self::apply_template( $content, $template_id );
+		$content = $this->personalize_content( $content, $email );
+
+		return $this->ensure_compliance_footer( $content, $email->tracking_id );
+	}
+
+	/**
 	 * Personalize email content with subscriber data.
 	 *
 	 * @since    1.0.0

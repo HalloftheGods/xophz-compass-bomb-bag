@@ -787,8 +787,9 @@ class Xophz_Compass_Bomb_Bag_Rest {
 			return new WP_Error('not_found', 'Campaign not found', array('status' => 404));
 		}
 
-		$email_content = Xophz_Compass_Bomb_Bag_Email_Handler::apply_template($campaign->content, $campaign->template_id);
-		$result = $this->send_email($test_email, '[TEST] ' . $campaign->subject, $email_content);
+		$handler       = new Xophz_Compass_Bomb_Bag_Email_Handler();
+		$email_content = $handler->render_test_content( $campaign->content, $campaign->template_id, $test_email );
+		$result        = $this->send_email($test_email, '[TEST] ' . $campaign->subject, $email_content);
 
 		if ($result) {
 			return rest_ensure_response(array('success' => true, 'message' => 'Test email sent'));
