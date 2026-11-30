@@ -52,6 +52,15 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 			return new WP_Error('no_list', 'Campaign does not have an assigned subscriber list', array('status' => 400));
 		}
 
+		// CAN-SPAM pre-send guard: commercial campaigns require a valid physical postal address.
+		if ( '' === $this->get_physical_address() ) {
+			return new WP_Error(
+				'missing_physical_address',
+				'CAN-SPAM compliance requires a valid physical postal address in Bomb Bag settings before sending campaigns.',
+				array( 'status' => 422 )
+			);
+		}
+
 		// Get subscribers from the campaign's list, excluding subscribers on any suppression list
 		$lists_table = $wpdb->prefix . 'bomb_bag_lists';
 		$suppression_subquery = "";
@@ -201,13 +210,10 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 			$email_content = self::apply_template($email_content, $campaign->template_id);
 
 			$content = $this->personalize_content($email_content, $email);
+			$content = $this->ensure_compliance_footer($content, $email->tracking_id);
 			$content = $this->add_tracking($content, $email->tracking_id, $campaign_id, $email->variant_id);
 			
-			$headers = array(
-				'Content-Type: text/html; charset=UTF-8',
-				'From: ' . $from_name . ' <' . $from_email . '>',
-				'List-Unsubscribe: <' . $this->get_unsubscribe_url($email->tracking_id) . '>'
-			);
+			$headers = $this->build_compliance_headers($from_name, $from_email, $email->tracking_id);
 
 			$sent = Xophz_Compass_Bomb_Bag_Email_Providers::send($email->email, $email_subject, $content, $headers);
 
@@ -414,6 +420,93 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 	}
 
 	/**
+	 * Return the configured physical postal address for CAN-SPAM compliance.
+	 *
+	 * @since    1.1.0
+	 * @return   string
+	 */
+	public function get_physical_address() {
+		$settings = get_option( 'bomb_bag_settings', array() );
+		if ( ! is_array( $settings ) || empty( $settings['physical_address'] ) ) {
+			return '';
+		}
+
+		return trim( sanitize_text_field( (string) $settings['physical_address'] ) );
+	}
+
+	/**
+	 * Check whether open-tracking pixel injection is enabled.
+	 *
+	 * @since    1.1.0
+	 * @return   bool
+	 */
+	public function is_open_tracking_enabled() {
+		$settings = get_option( 'bomb_bag_settings', array() );
+		if ( ! is_array( $settings ) ) {
+			return true;
+		}
+
+		return empty( $settings['disable_open_tracking'] );
+	}
+
+	/**
+	 * Build RFC 8058 compliant headers including one-click List-Unsubscribe-Post.
+	 *
+	 * @since    1.1.0
+	 * @param    string $from_name
+	 * @param    string $from_email
+	 * @param    string $tracking_id
+	 * @return   array
+	 */
+	public function build_compliance_headers( $from_name, $from_email, $tracking_id ) {
+		return array(
+			'Content-Type: text/html; charset=UTF-8',
+			'From: ' . $from_name . ' <' . $from_email . '>',
+			'List-Unsubscribe: <' . $this->get_unsubscribe_url( $tracking_id ) . '>',
+			'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
+		);
+	}
+
+	/**
+	 * Ensure every outgoing marketing email includes a visible unsubscribe link
+	 * and the configured physical postal address before </body>.
+	 *
+	 * @since    1.1.0
+	 * @param    string $content
+	 * @param    string $tracking_id
+	 * @return   string
+	 */
+	public function ensure_compliance_footer( $content, $tracking_id ) {
+		$unsubscribe_url  = $this->get_unsubscribe_url( $tracking_id );
+		$physical_address = $this->get_physical_address();
+
+		$has_unsubscribe = ( stripos( $content, 'px_track=unsubscribe' ) !== false )
+			|| ( stripos( $content, $unsubscribe_url ) !== false );
+		$has_address = ( '' === $physical_address )
+			|| ( stripos( $content, $physical_address ) !== false );
+
+		if ( $has_unsubscribe && $has_address ) {
+			return $content;
+		}
+
+		$parts = array();
+		if ( '' !== $physical_address ) {
+			$parts[] = esc_html( $physical_address );
+		}
+		$parts[] = '<a href="' . esc_url( $unsubscribe_url ) . '">Unsubscribe</a>';
+
+		$footer = '<div class="bomb-bag-compliance-footer" style="margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;text-align:center;">'
+			. implode( ' &middot; ', $parts )
+			. '</div>';
+
+		if ( stripos( $content, '</body>' ) !== false ) {
+			return preg_replace( '/<\/body>/i', $footer . '</body>', $content, 1 );
+		}
+
+		return $content . $footer;
+	}
+
+	/**
 	 * Personalize email content with subscriber data.
 	 *
 	 * @since    1.0.0
@@ -427,6 +520,7 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 			'{{last_name}}' => $email->last_name ?: '',
 			'{{email}}' => $email->email,
 			'{{unsubscribe_url}}' => $this->get_unsubscribe_url($email->tracking_id),
+			'{{physical_address}}' => $this->get_physical_address(),
 			'{{date}}' => date('F j, Y')
 		);
 
@@ -444,18 +538,20 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 	 * @return   string
 	 */
 	private function add_tracking( $content, $tracking_id, $campaign_id = null, $variant_id = null ) {
-		$tracking_url = add_query_arg(array(
-			'px_track' => 'open',
-			't_id' => $tracking_id
-		), rest_url('xophz-compass/v1/bomb-bag/track'));
+		if ( $this->is_open_tracking_enabled() ) {
+			$tracking_url = add_query_arg(array(
+				'px_track' => 'open',
+				't_id' => $tracking_id
+			), rest_url('xophz-compass/v1/bomb-bag/track'));
 
-		// Add tracking pixel before closing body tag
-		$pixel = '<img src="' . esc_url($tracking_url) . '" width="1" height="1" style="display:none;" alt="" />';
-		
-		if (strpos($content, '</body>') !== false) {
-			$content = str_replace('</body>', $pixel . '</body>', $content);
-		} else {
-			$content .= $pixel;
+			// Add tracking pixel before closing body tag
+			$pixel = '<img src="' . esc_url($tracking_url) . '" width="1" height="1" style="display:none;" alt="" />';
+			
+			if (strpos($content, '</body>') !== false) {
+				$content = str_replace('</body>', $pixel . '</body>', $content);
+			} else {
+				$content .= $pixel;
+			}
 		}
 
 		// Rewrite links for click tracking
@@ -613,13 +709,10 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 			$tracking_id = $this->generate_tracking_id();
 
 			$content = $this->personalize_content( $step->content, $enrollment );
+			$content = $this->ensure_compliance_footer( $content, $tracking_id );
 			$content = $this->add_tracking( $content, $tracking_id );
 
-			$headers = array(
-				'Content-Type: text/html; charset=UTF-8',
-				'From: ' . $from_name . ' <' . $from_email . '>',
-				'List-Unsubscribe: <' . $this->get_unsubscribe_url( $tracking_id ) . '>'
-			);
+			$headers = $this->build_compliance_headers( $from_name, $from_email, $tracking_id );
 
 			$sent = Xophz_Compass_Bomb_Bag_Email_Providers::send(
 				$enrollment->email, $step->subject, $content, $headers
@@ -786,13 +879,10 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 				}
 
 				$content = $this->personalize_content( $content, $enrollment );
+				$content = $this->ensure_compliance_footer( $content, $tracking_id );
 				$content = $this->add_tracking( $content, $tracking_id );
 
-				$headers = array(
-					'Content-Type: text/html; charset=UTF-8',
-					'From: ' . $from_name . ' <' . $from_email . '>',
-					'List-Unsubscribe: <' . $this->get_unsubscribe_url( $tracking_id ) . '>'
-				);
+				$headers = $this->build_compliance_headers( $from_name, $from_email, $tracking_id );
 
 				$sent = Xophz_Compass_Bomb_Bag_Email_Providers::send(
 					$enrollment->email, $subject, $content, $headers

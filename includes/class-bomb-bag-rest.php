@@ -242,9 +242,9 @@ class Xophz_Compass_Bomb_Bag_Rest {
 			'permission_callback' => array( $this, 'check_admin_permission' ),
 		));
 
-		// Tracking endpoints (public)
+		// Tracking endpoints (public; supports RFC 8058 POST one-click unsubscribe)
 		register_rest_route( $this->namespace, '/bomb-bag/track', array(
-			'methods'  => 'GET',
+			'methods'  => array( 'GET', 'POST' ),
 			'callback' => array( $this, 'handle_tracking_request' ),
 			'permission_callback' => '__return_true', // Public
 		));
@@ -298,6 +298,25 @@ class Xophz_Compass_Bomb_Bag_Rest {
 
 			case 'unsubscribe':
 				$result = $email_handler->handle_unsubscribe( $tracking_id );
+				$is_one_click_post = ( 'POST' === strtoupper( (string) $request->get_method() ) );
+
+				if ( $is_one_click_post ) {
+					if ( $result ) {
+						return new WP_REST_Response(
+							array(
+								'unsubscribed' => true,
+								'one_click'    => true,
+							),
+							200
+						);
+					}
+					return new WP_Error(
+						'invalid_unsubscribe',
+						'Invalid or expired unsubscribe token.',
+						array( 'status' => 400 )
+					);
+				}
+
 				if ( $result ) {
 					wp_die( 
 						'<h1>Unsubscribed</h1><p>You have been successfully unsubscribed from our mailing list.</p>',
@@ -414,9 +433,17 @@ class Xophz_Compass_Bomb_Bag_Rest {
 	 */
 	public function get_settings() {
 		$settings = get_option('bomb_bag_settings', array());
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
+
+		$defaults = array(
+			'physical_address'      => '',
+			'disable_open_tracking' => false,
+		);
 		
 		// Mask sensitive data for security
-		$masked = $settings;
+		$masked = array_merge( $defaults, $settings );
 		$sensitive_keys = array('sendgrid_api_key', 'mailgun_api_key', 'smtp_password');
 		foreach ($sensitive_keys as $key) {
 			if (!empty($masked[$key])) {
@@ -436,7 +463,13 @@ class Xophz_Compass_Bomb_Bag_Rest {
 	 */
 	public function update_settings( $request ) {
 		$current = get_option('bomb_bag_settings', array());
+		if ( ! is_array( $current ) ) {
+			$current = array();
+		}
 		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			$body = array();
+		}
 
 		// Only update non-masked values
 		$sensitive_keys = array('sendgrid_api_key', 'mailgun_api_key', 'smtp_password');
@@ -444,6 +477,13 @@ class Xophz_Compass_Bomb_Bag_Rest {
 			if (isset($body[$key]) && strpos($body[$key], '••••') === 0) {
 				unset($body[$key]); // Don't overwrite with masked value
 			}
+		}
+
+		if ( isset( $body['physical_address'] ) ) {
+			$body['physical_address'] = trim( sanitize_text_field( (string) $body['physical_address'] ) );
+		}
+		if ( isset( $body['disable_open_tracking'] ) ) {
+			$body['disable_open_tracking'] = (bool) $body['disable_open_tracking'];
 		}
 
 		$updated = array_merge($current, $body);
