@@ -768,7 +768,7 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 
 			if ( $has_next_step ) {
 				$delay_seconds = $next_step->delay_days * 86400 + $next_step->delay_hours * 3600;
-				$next_send     = date( 'Y-m-d H:i:s', time() + $delay_seconds );
+				$next_send     = wp_date( 'Y-m-d H:i:s', time() + $delay_seconds ); // Site time, like current_time( 'mysql' ) it is compared with.
 
 				$wpdb->update( $enroll_table, array(
 					'current_step' => $enrollment->current_step + 1,
@@ -1096,7 +1096,7 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 
 			// Advance to next node or finish
 			if ( $next_node_id ) {
-				$next_eval = date( 'Y-m-d H:i:s', time() + $delay_seconds );
+				$next_eval = wp_date( 'Y-m-d H:i:s', time() + $delay_seconds ); // Site time, like current_time( 'mysql' ) it is compared with.
 				$update_data = array(
 					$node_col => $next_node_id,
 					$eval_col => $next_eval,

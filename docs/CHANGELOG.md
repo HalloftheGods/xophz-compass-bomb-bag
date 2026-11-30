@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - **Public signup endpoint never worked**: `POST /xophz-compass/v1/bomb-bag/subscribe` wrote to `bombbag_subscribers` / `bombbag_subscriber_lists`, tables that don't exist, and the `[bomb_bag_form]` shortcode posted to `bomb-bag/v1/subscribe`, a route that doesn't exist. Both now use the real tables and route.
+- **Journey waits and drip delays ran on the wrong clock**: the next step's time was written with PHP `date()` (UTC on WordPress) but compared with `current_time( 'mysql' )` (site time), so on a UTC-7 site every step ran 7 hours late, and on sites east of UTC early. Both now use `wp_date()` (site time).
 - **Journeys kept emailing people who unsubscribed**: the journey processor loaded each subscriber's status but never checked it. An enrollment whose subscriber is no longer `active` (unsubscribed, bounced, complained) is now set to `cancelled` before any step runs.
 
 ### Added
