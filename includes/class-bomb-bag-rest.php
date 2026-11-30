@@ -1580,6 +1580,7 @@ class Xophz_Compass_Bomb_Bag_Rest {
 			$list->unsubscribed_count = (int)$list->unsubscribed_count;
 			$list->bounced_count = (int)$list->bounced_count;
 			$list->is_suppression = !empty($list->is_suppression) && ((int)$list->is_suppression === 1);
+			$list->allow_public_signup = !empty($list->allow_public_signup) && ((int)$list->allow_public_signup === 1);
 		}
 		unset($list);
 
@@ -1600,7 +1601,8 @@ class Xophz_Compass_Bomb_Bag_Rest {
 		$data = array(
 			'name' => sanitize_text_field($request->get_param('name')),
 			'description' => sanitize_textarea_field($request->get_param('description')),
-			'is_suppression' => $request->get_param('is_suppression') ? 1 : 0
+			'is_suppression' => $request->get_param('is_suppression') ? 1 : 0,
+			'allow_public_signup' => $request->get_param('allow_public_signup') ? 1 : 0
 		);
 
 		$result = $wpdb->insert($table, $data);
@@ -1615,6 +1617,7 @@ class Xophz_Compass_Bomb_Bag_Rest {
 		$data['unsubscribed_count'] = 0;
 		$data['bounced_count'] = 0;
 		$data['is_suppression'] = (bool)$data['is_suppression'];
+		$data['allow_public_signup'] = (bool)$data['allow_public_signup'];
 		return rest_ensure_response($data);
 	}
 
@@ -1639,6 +1642,9 @@ class Xophz_Compass_Bomb_Bag_Rest {
 		}
 		if ($request->get_param('is_suppression') !== null) {
 			$data['is_suppression'] = $request->get_param('is_suppression') ? 1 : 0;
+		}
+		if ($request->get_param('allow_public_signup') !== null) {
+			$data['allow_public_signup'] = $request->get_param('allow_public_signup') ? 1 : 0;
 		}
 
 		if (empty($data)) {

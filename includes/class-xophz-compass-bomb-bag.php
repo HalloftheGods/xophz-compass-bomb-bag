@@ -164,6 +164,8 @@ class Xophz_Compass_Bomb_Bag extends Xophz_Compass_Plugin_Base {
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-bomb-bag-template-rest.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-xophz-compass-bomb-bag-woocommerce.php';
 
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-bomb-bag-signup-ip.php';
+
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-bomb-bag-forms-rest.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-bomb-bag-shortcodes.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-xophz-compass-bomb-bag-forminator.php';

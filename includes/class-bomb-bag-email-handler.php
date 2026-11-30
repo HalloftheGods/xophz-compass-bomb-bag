@@ -833,6 +833,13 @@ class Xophz_Compass_Bomb_Bag_Email_Handler {
 		$default_from_email = $settings['from_email'] ?? get_option( 'admin_email' );
 
 		foreach ( $due_enrollments as $enrollment ) {
+			// Someone who unsubscribed, bounced or complained leaves every journey they are in.
+			$isNoLongerActive = 'active' !== $enrollment->subscriber_status;
+			if ( $isNoLongerActive ) {
+				$wpdb->update( $enroll_table, array( 'status' => 'cancelled' ), array( 'id' => $enrollment->id ) );
+				continue;
+			}
+
 			$journey = $wpdb->get_row( $wpdb->prepare(
 				"SELECT * FROM $journey_table WHERE id = %d AND status = 'active'", 
 				$enrollment->journey_id

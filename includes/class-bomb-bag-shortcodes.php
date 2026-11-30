@@ -19,7 +19,7 @@ class Xophz_Compass_Bomb_Bag_Shortcodes {
 		$button_text = esc_html( $atts['button_text'] );
 		$show_name   = filter_var( $atts['show_name'], FILTER_VALIDATE_BOOLEAN );
 		$form_id     = 'bomb-bag-form-' . uniqid();
-		$api_url     = esc_url_raw( rest_url( 'bomb-bag/v1/subscribe' ) );
+		$api_url     = esc_url_raw( rest_url( 'xophz-compass/v1/bomb-bag/subscribe' ) );
 
 		ob_start();
 		?>
@@ -36,6 +36,10 @@ class Xophz_Compass_Bomb_Bag_Shortcodes {
 				<div style="margin-bottom: 1rem;">
 					<label for="<?php echo esc_attr( $form_id ); ?>-email" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; opacity: 0.8;">Email Address *</label>
 					<input type="email" id="<?php echo esc_attr( $form_id ); ?>-email" name="email" required style="width: 100%; padding: 0.5rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: inherit;" />
+				</div>
+
+				<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+					<label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
 				</div>
 
 				<button type="submit" style="width: 100%; padding: 0.75rem; border: none; border-radius: 4px; background: #62c9ff; color: #000; font-weight: bold; cursor: pointer; transition: opacity 0.2s;">
@@ -62,6 +66,7 @@ class Xophz_Compass_Bomb_Bag_Shortcodes {
 					if (formData.get('first_name')) {
 						data.first_name = formData.get('first_name');
 					}
+					data.website = formData.get('website') || '';
 
 					btn.style.opacity = '0.5';
 					btn.disabled = true;

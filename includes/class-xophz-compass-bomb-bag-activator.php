@@ -91,6 +91,7 @@ class Xophz_Compass_Bomb_Bag_Activator {
 			description TEXT,
 			subscriber_count INT UNSIGNED DEFAULT 0,
 			is_suppression TINYINT(1) DEFAULT 0,
+			allow_public_signup TINYINT(1) DEFAULT 0,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			PRIMARY KEY (id)
